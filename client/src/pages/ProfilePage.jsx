@@ -1,19 +1,54 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import assets from '../assets/assets';
+import { useContext } from 'react';
+import { AuthContext } from '../../context/AuthContext';
+
+
 
 const ProfilePage = () => {
+
+  const {authUser, updateProfile} = useContext(AuthContext)
+
+
 
 
   const [selectedImg , setSelectedImg] = useState(null);
   const navigate = useNavigate();
-  const [name, setName] = useState("Martin Johnson")
+  const [name, setName] = useState(authUser.fullName)
   // any dummy name
-  const [bio , setBio] = useState("Hi Everyone, I am using QuickPing")
+  const [bio , setBio] = useState(authUser.bio)
    
   const handleSubmit = async (e)=>{
     e.preventDefault(); 
-    navigate('/');
+
+    const updateData = {
+      fullName: name,
+      bio: bio
+    };
+
+    if (selectedImg) {
+      const reader = new FileReader();
+      reader.readAsDataURL(selectedImg);
+      reader.onload = async () => {
+        const base64Image = reader.result;
+        updateData.profilePic = base64Image;
+        
+        try {
+          await updateProfile(updateData);
+          navigate('/');
+        } catch (error) {
+          console.error('Error updating profile:', error);
+        }
+      };
+    } else {
+      try {
+        await updateProfile(updateData);
+        navigate('/');
+      } catch (error) {
+        console.error('Error updating profile:', error);
+      }
+    }
   }
 
 
@@ -31,7 +66,8 @@ const ProfilePage = () => {
               <textarea value={bio} onChange={(e)=>setBio(e.target.value)}  placeholder='Write profile bio' required className='p-2 border border-gray-500 rounded-md focus:outline-none focus:ring-2 focus:ring-violet-500' rows={4}></textarea>
               <button type="submit" className="bg-gradient-to-r from-purple-400 to-violet-600 text-white p-2 rounded-full text-lg cursor-pointer">Save</button>
           </form>
-          <img src={assets.logo_icon} alt="" className="max-w-44 aspect-square rounded-full mx-10 max-sm:mt-10"/>
+          <img src={ authUser?.profilePic || assets.logo_icon} alt="" className=
+          {`max-w-44 aspect-square rounded-full mx-10 max-sm:mt-10 ${selectedImg && 'rounded-full'}`}/>
        </div>
 
     </div>
